@@ -2,87 +2,159 @@
 
 # openclaw-onebot
 
-[OpenClaw](https://openclaw.ai)  的 **OneBot v11 协议**（QQ/Lagrange.Core、go-cqhttp 等）渠道插件。
+[OpenClaw](https://openclaw.ai) 的 **OneBot v11 协议**渠道插件，让 AI 助手接入 QQ（支持 Lagrange.Core、NapCat、go-cqhttp）。
 
 [![npm version](https://img.shields.io/npm/v/@lkl-zero/openclaw-onebot?style=flat-square)](https://www.npmjs.com/package/@lkl-zero/openclaw-onebot)
 [![GitHub stars](https://img.shields.io/github/stars/LKL-ZREO/openclaw-onebot?style=flat-square)](https://github.com/LKL-ZREO/openclaw-onebot)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen?style=flat-square)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.4-blue?style=flat-square)](https://www.typescriptlang.org/)
-[![OpenClaw](https://img.shields.io/badge/OpenClaw-Plugin-9cf?style=flat-square)](https://openclaw.ai)
 
 </div>
 
 ---
 
+## 特性
+
+- ✅ **私聊 & 群聊**：私聊全回复，群聊支持 @ 触发和关键词触发
+- 🖼️ **入站图片 OCR**（v1.3.0 新增）：非 vision 模型也能"看懂"图片，自动调用 vision LLM 提取图中文字
+- 📝 **长消息智能处理**：超过阈值自动转图片（OG Image）或合并转发，不刷屏
+- 👋 **新成员入群欢迎**：支持模板消息和自定义脚本（含图片生成）
+- 🔒 **黑白名单系统**：精细控制谁能触发 AI
+- 🔄 **多账号支持**：一个插件管理多个 QQ 号
+- 📎 **文件 & 图片收发**：支持群文件上传、图片发送
+- ⚡ **准流式发送**：边生成边聚合，接近实时体验
+
 ## 安装
 
 ```bash
 openclaw plugins install @lkl-zero/openclaw-onebot
+```
+
+## 快速开始
+
+### 1. 安装 OneBot 服务端
+
+推荐使用 [NapCat](https://napneko.github.io/)（LLOneBot 的继任者），也支持 [Lagrange.Core](https://github.com/LSTM-Kirigaya/Lagrange.Core) 和 go-cqhttp。
+
+### 2. 配置连接
+
+```bash
 openclaw onebot setup
 ```
 
-## 教程
+交互式向导会引导你完成：
+- 连接类型（正向/反向 WebSocket）
+- 主机地址 & 端口
+- 长消息处理模式
+- 黑白名单
 
-[让 QQ 接入 openclaw！让你的助手掌管千人大群](https://kirigaya.cn/blog/article?seq=368)
+### 3. 配置图片 OCR（可选，推荐）
 
-<img src="./figure/arch.png" />
+```bash
+openclaw onebot setup-image-ocr
+```
 
+自动发现你已配置的 vision LLM，选择模型后一键启用。详见 [图片 OCR](#入站图片-ocr-v130-新增)。
 
-## 功能
+### 4. 重启 Gateway
 
-- ✅ 私聊：所有消息 AI 都会回复
-- ✅ 触发：支持 @触发 和基于关键字的触发
-- ✅ 自动获取上下文
-- ✅ 自定义新成员入群欢迎触发器
-- ✅ 自动合并转发长消息：超过阈值可渲染为图片发送或者合并发送
-- ✅ 支持文件，图像读取/发送
-- ✅ 支持黑白名单系统
+```bash
+openclaw gateway restart
+```
 
-## 安装 onebot 服务端
+### 5. 测试
 
-你需要安装 onebot 服务端，QQ 目前比较常用的是 onebot 服务端是 NapCat，可以查看 [官网](https://napneko.github.io/) 了解安装方法
+在 QQ 群聊中 @ 你的机器人，或私聊发消息，AI 即可回复。
 
-
-### 连接类型
+## 连接类型
 
 | 类型 | 说明 |
 |------|------|
-| `forward-websocket` | 插件主动连接 OneBot（go-cqhttp、Lagrange.Core 正向 WS/WSS） |
+| `forward-websocket` | 插件主动连接 OneBot（正向 WS/WSS） |
 | `backward-websocket` | 插件作为服务端，OneBot 连接过来 |
 
-> 💡 **提示**：支持 `ws://` 和 `wss://`（WebSocket Secure）协议，可填写完整 URL 如 `wss://ws-napcatqq.example.com`
-
-### 环境变量
-
-可替代配置文件，适用于 Lagrange 等：
+支持 `ws://` 和 `wss://`（WebSocket Secure）。也可通过环境变量配置：
 
 | 变量 | 说明 |
 |------|------|
-| `ONEBOT_WS_TYPE` | forward-websocket / backward-websocket |
+| `ONEBOT_WS_TYPE` | `forward-websocket` / `backward-websocket` |
 | `ONEBOT_WS_HOST` | 主机地址 |
 | `ONEBOT_WS_PORT` | 端口 |
 | `ONEBOT_WS_ACCESS_TOKEN` | 访问令牌 |
 
-## 使用
+## 入站图片 OCR（v1.3.0 新增）
 
-1. 安装并配置
-2. 重启 Gateway：`openclaw gateway restart`
-3. 在 QQ 私聊或群聊中发消息（群聊需 @ 机器人，或配置关键字触发）
+当主模型不支持 vision（图片理解）时，插件可在消息到达 AI 之前，调用独立的 vision LLM 提取图片中的文字，使纯文本模型也能"看懂"图片。
 
-## 关键字触发回复
+### 原理
 
-除了 @ 机器人外，还可以配置关键字检测，当群消息中包含指定关键字时自动触发回复（无需 @）。
+```
+用户发图 → OneBot 下载图片 → Vision LLM 提取文字 → 注入到消息正文 → AI 主模型回复
+```
+
+QQ 中的表情/贴图（< 10KB）会自动过滤，不消耗 API 调用。
+
+### 配置
+
+```bash
+openclaw onebot setup-image-ocr
+```
+
+或手动在 `openclaw.json` 中配置：
 
 ```json
 {
   "channels": {
     "onebot": {
-      "keywordTriggers": {
+      "imageOcr": {
         "enabled": true,
-        "keywords": ["AI", "助手", "帮我问"],
-        "caseSensitive": false
+        "provider": "kimi",
+        "model": "moonshot-v1-8k-vision-preview",
+        "maxChars": 500,
+        "minImageBytes": 10240
       }
+    }
+  }
+}
+```
+
+| 配置项 | 默认值 | 说明 |
+|--------|--------|------|
+| `enabled` | `false` | 是否启用 |
+| `provider` | 自动 | vision provider key（`kimi`、`openai`、`anthropic` 等） |
+| `model` | 自动 | 模型 ID，不填则自动选择 |
+| `maxChars` | `500` | 图片描述文字上限 |
+| `minImageBytes` | `10240` | 小于此值的图片视为表情，跳过 OCR |
+| `prompt` | 内置 | 自定义 OCR prompt |
+
+### AI 看到的格式
+
+```
+[图片描述: 图片中的文字内容...]
+[引用图片描述: 被引用图片中的文字...]
+用户原始消息文本
+```
+
+> **注意**：这些标记只在 AI 的上下文中出现，QQ 用户看不到。如果 OpenClaw 的 `tools.media` 管线已正常工作，优先使用 `tools.media`；图片 OCR 适合作为降级兜底。
+
+## 触发方式
+
+### @ 触发（默认）
+
+群聊中 @ 机器人即可触发回复。
+
+### 关键词触发
+
+无需 @，消息包含指定关键词即可：
+
+```json
+{
+  "channels": {
+    "onebot": {
+      "requireMention": false,
+      "triggerKeywords": ["AI", "助手", "帮我"],
+      "triggerMode": "contains"
     }
   }
 }
@@ -90,53 +162,18 @@ openclaw onebot setup
 
 | 配置项 | 说明 |
 |--------|------|
-| `enabled` | 是否启用关键字触发 |
-| `keywords` | 关键字列表，包含任一关键字即触发 |
-| `caseSensitive` | 是否区分大小写 |
+| `triggerKeywords` | 关键词列表 |
+| `triggerMode` | `prefix`（前缀匹配）/ `contains`（包含匹配） |
 
-## 长消息处理与 OG 图片渲染
+## 长消息处理
 
-当单次回复超过**长消息阈值**（默认 300 字）时，可选用三种模式（`openclaw onebot setup` 中配置）：
+单次回复超过阈值（默认 300 字）时的处理模式：
 
 | 模式 | 说明 |
 |------|------|
-| `normal` | 准流式分段发送：边生成边聚合，按时间窗口或长度阈值增量发送 |
-| `og_image` | 将 Markdown 转为 HTML 再生成图片发送（需安装 `satori` 和 `sharp`） |
-| `forward` | 合并转发（发给自己后打包转发） |
-
-`normal` 模式默认会开启块流式接收，并在插件侧做短时间聚合，默认规则：
-
-- `normalModeFlushIntervalMs`: `1200`
-- `normalModeFlushChars`: `160`
-
-也就是回复不会逐 token 刷屏，而是大约每 1.2 秒或累计到 160 字左右就发送一段。可在 `openclaw.json` 中手动调整：
-
-```json
-{
-  "channels": {
-    "onebot": {
-      "longMessageMode": "normal",
-      "normalModeFlushIntervalMs": 1200,
-      "normalModeFlushChars": 160
-    }
-  }
-}
-```
-
-选择 **生成图片发送（og_image）** 时，会额外询问**渲染主题**：
-
-| 选项 | 说明 |
-|------|------|
-| **default** | 无额外样式，默认白底黑字 |
-| **dust** | 内置主题：暖色、旧纸质感 |
-| **custom** | 自定义：在 `ogImageRenderThemePath` 中填写 CSS 文件绝对路径 |
-
-配置项（枚举 + 可选路径）：
-
-- `ogImageRenderTheme`：`"default"` | `"dust"` | `"custom"`
-- `ogImageRenderThemePath`：当为 `custom` 时必填，CSS 文件绝对路径
-
-示例（`openclaw.json`）：
+| `normal` | 准流式分段发送，按时间窗口或长度聚合 |
+| `og_image` | 将 Markdown 渲染为图片发送（需安装 `satori` 和 `sharp`） |
+| `forward` | 合并转发（QQ 聊天记录样式） |
 
 ```json
 {
@@ -150,23 +187,43 @@ openclaw onebot setup
 }
 ```
 
-自定义主题示例：
+OG 图片渲染主题：`default`（白底黑字）、`dust`（暖色旧纸质感）、`custom`（自定义 CSS）。
+
+## 黑白名单
 
 ```json
 {
   "channels": {
     "onebot": {
-      "longMessageMode": "og_image",
-      "ogImageRenderTheme": "custom",
-      "ogImageRenderThemePath": "C:/path/to/your-theme.css"
+      "whitelistUserIds": [1193466151],
+      "blacklistUserIds": [123456789]
     }
   }
 }
 ```
 
-## 主动发送消息
+白名单非空时，仅名单内用户可触发。黑名单用户永远无法触发。白名单优先级高于黑名单。
 
-通过 `openclaw message send` CLI（无需 Agent 工具）：
+## 新成员入群欢迎
+
+```json
+{
+  "channels": {
+    "onebot": {
+      "groupIncrease": {
+        "enabled": true,
+        "message": "欢迎 {name} 加入 {groupName}！"
+      }
+    }
+  }
+}
+```
+
+支持占位符 `{name}`、`{userId}`、`{groupName}`、`{groupId}`、`{avatarUrl}`，以及自定义脚本生成欢迎图片。
+
+详见 [receive.md](skills/onebot-ops/receive.md#新成员入群欢迎)。
+
+## 主动发送消息
 
 ```bash
 # 发送文本
@@ -174,128 +231,50 @@ openclaw message send --channel onebot --target user:123456789 --message "你好
 
 # 发送图片
 openclaw message send --channel onebot --target group:987654321 --media "file:///path/to/image.png"
+
+# 上传群文件
+openclaw onebot upload-file --target group:987654321 --file ./doc.pdf --name "文档.pdf"
 ```
 
-`--target` 格式：`user:QQ号` 或 `group:群号`。回复场景由 deliver 自动投递，Agent 输出 text/mediaUrl 即会送达。
+`--target` 格式：`user:QQ号` 或 `group:群号`。
 
-## 新成员入群欢迎（自定义图片）
+## CLI 命令
 
-当有新成员加入群时，可根据其 ID 信息生成欢迎图片并发送。详见 [receive.md](skills/onebot-ops/receive.md#新成员入群欢迎)。
+| 命令 | 说明 |
+|------|------|
+| `openclaw onebot setup` | 交互式配置 OneBot 连接 |
+| `openclaw onebot setup-image-ocr` | 交互式配置图片 OCR |
+| `openclaw onebot get-group-msg-history --group-id <群号>` | 获取群历史消息 |
+| `openclaw onebot search-group-member --group-id <群号> --name <名字>` | 按名字模糊搜索群成员 |
+| `openclaw onebot upload-file --target group:<群号> --file <路径> --name <文件名>` | 上传文件 |
 
-1. 在 `openclaw.json` 中配置：
+## 环境变量
 
-```json
-{
-  "channels": {
-    "onebot": {
-      "groupIncrease": {
-        "enabled": true,
-        "command": "npx tsx src/openclaw/trigger/welcome.ts",
-        "cwd": "C:/path/to/Tiphareth"
-      }
-    }
-  }
-}
-```
+| 变量 | 说明 |
+|------|------|
+| `ONEBOT_WS_TYPE` | `forward-websocket` / `backward-websocket` |
+| `ONEBOT_WS_HOST` | 主机地址 |
+| `ONEBOT_WS_PORT` | 端口 |
+| `ONEBOT_WS_ACCESS_TOKEN` | 访问令牌 |
+| `ONEBOT_WS_PATH` | WS 路径（默认 `/onebot/v11/ws`） |
 
-2. `command` 在 `cwd` 下用系统 shell 执行，环境变量传入 `GROUP_ID`、`GROUP_NAME`、`USER_ID`、`USER_NAME`、`AVATAR_URL`。命令可调用 `openclaw message send` 自行发送，或向 stdout 输出 JSON 行供 handler 发送。
+## 文档
 
-3. 测试：`npm run test:group-increase-handler`（DRY_RUN 模式，仅生成图片）
-
-## 回复白名单
-
-默认为空回复所有人的消息。如果设置的话，那么机器人就只会回复设置的数组里的用户的消息。
-
-```json
-{
-  "channels": {
-    "onebot": {
-      "whitelistUserIds": [1193466151]
-    }
-  }
-}
-```
-
-## 黑名单
-
-在群里有时候有些人需要被屏蔽，不管他怎么 @ 还是怎么，都屏蔽他的消息不触发。
-
-```json
-{
-  "channels": {
-    "onebot": {
-      "blacklistUserIds": [123456789]
-    }
-  }
-}
-```
-
-**注意**：白名单优先级高于黑名单。如果同时设置了白名单和黑名单，只有白名单内的用户才能触发，且黑名单内的白名单用户也会被屏蔽。
-
-## 新人入群触发器
-
-如果有人入群之后，可以通过这个来实现触发器。
-
-```json
-{
-  "channels": {
-    "onebot": {
-      "groupIncrease": {
-        "enabled": true,
-        "command": "npx tsx welcome.ts",
-        "cwd": "/path/to/triggers"
-      }
-    }
-  }
-}
-```
-
-实现的脚本必须支持这三个参数：
-
-```
---userId ${userId} --username ${username} --groupId ${groupId}
-```
-
-## 测试
-
-### 测试连接
-
-项目内提供测试脚本（需 `.env` 或环境变量）：
-
-```bash
-cd openclaw-onebot
-npm run test:connect
-```
-
-### 测试 OG 图片渲染效果
-
-用于预览「Markdown 转图片」在不同主题下的渲染效果（需安装 `satori` 和 `sharp`）：
-
-```bash
-cd openclaw-onebot
-# 无额外样式
-npm run test:render-og-image -- default
-# 内置 dust 主题
-npm run test:render-og-image -- dust
-# 自定义 CSS 文件（绝对路径）
-npm run test:render-og-image -- "C:/path/to/your-theme.css"
-```
-
-生成图片保存在 `test/output-render-<主题>.png`，可直接打开查看。
+- [消息接收规则](skills/onebot-ops/receive.md)
+- [发送消息](skills/onebot-ops/send.md)
+- [配置说明](skills/onebot-ops/config.md)
+- [Agent 工具与 CLI](skills/onebot-ops/agent-tools.md)
 
 ## 参考
 
-- [OneBot 11](https://github.com/botuniverse/onebot-11)
-- [go-cqhttp](https://docs.go-cqhttp.org/)
+- [OneBot 11 协议](https://github.com/botuniverse/onebot-11)
+- [NapCat](https://napneko.github.io/)
 - [Lagrange.Core](https://github.com/LSTM-Kirigaya/Lagrange.Core)
-- [NapCat](https://github.com/NapNeko/NapCatQQ)
-
-## 联系
-
-zhelonghuang@qq.com
-
-要是我不回你，可以选择进我的QQ群。782833642
 
 ## License
 
-MIT © [LSTM-Kirigaya](https://github.com/LSTM-Kirigaya) (original author) — maintained by [LKL-ZREO](https://github.com/LKL-ZREO)
+MIT © [LSTM-Kirigaya](https://github.com/LSTM-Kirigaya)（原作者）
+
+本项目 Fork 自 [LSTM-Kirigaya/openclaw-onebot](https://github.com/LSTM-Kirigaya/openclaw-onebot)，当前由 [LKL-ZREO](https://github.com/LKL-ZREO) 维护。
+
+v1.3.0 新增：入站图片 OCR、多 provider vision API 支持、交互式配置向导。
