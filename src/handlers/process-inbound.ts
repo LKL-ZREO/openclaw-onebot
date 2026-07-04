@@ -40,6 +40,7 @@ import {
 import { setActiveReplyTarget, clearActiveReplyTarget, setActiveReplySessionId, setForwardSuppressDelivery, setActiveReplySelfId } from "../reply-context.js";
 import { loadPluginSdk, getSdk } from "../sdk.js";
 import { handleGroupIncrease } from "./group-increase.js";
+import { processMessageImages } from "../inbound-image-handler.js";
 
 const DEFAULT_HISTORY_LIMIT = 20;
 export const sessionHistories = new Map<string, Array<{ sender: string; body: string; timestamp: number; messageId: string }>>();
@@ -159,66 +160,39 @@ export async function processInboundMessage(api: any, msg: OneBotMessage): Promi
         return;
     }
 
-    const replyId = getReplyMessageId(msg);
-    let messageText: string;
-    if (replyId != null) {
-        const userText = getTextFromSegments(msg);
-        try {
-            const quoted = await getMsg(replyId);
-            const quotedText = quoted ? getTextFromMessageContent(quoted.message) : "";
-            const senderLabel = quoted?.sender?.nickname ?? quoted?.sender?.user_id ?? "某人";
-            messageText = quotedText.trim()
-                ? `[引用 ${String(senderLabel)} 的消息：${quotedText.trim()}]\n${userText}`
-                : userText;
-        } catch {
-            messageText = userText;
-        }
-    } else {
-        messageText = getRawText(msg);
-    }
-    if (!messageText?.trim()) {
-        api.logger?.info?.(`[onebot] ignoring empty message`);
-        return;
-    }
-
+    // ===== 权限与触发检查（在 OCR / 网络调用之前，避免浪费 API 费用）=====
     const isGroup = msg.message_type === "group";
     const cfg = api.config;
     const requireMention = (cfg?.channels?.onebot as any)?.requireMention ?? true;
 
-    // 触发检查逻辑
+    // @mention / 触发关键词检查
     if (isGroup) {
         const isAtMentioned = isMentioned(msg, selfId);
 
         if (requireMention) {
-            // 传统模式：必须 @ 才响应
             if (!isAtMentioned) {
                 api.logger?.info?.(`[onebot] ignoring group message without @mention`);
                 return;
             }
         } else {
-            // 关键词模式：配置 triggerKeywords 时，需匹配关键词才响应
             const triggerKeywords = getTriggerKeywords(cfg);
             if (triggerKeywords.length > 0) {
                 const triggerMode = getTriggerMode(cfg);
-                const textFromMsg = getTextFromSegments(msg).trim() || messageText.trim();
+                const textFromMsg = getTextFromSegments(msg).trim();
                 const matched = checkTriggerKeyword(textFromMsg, triggerKeywords, triggerMode);
-
                 if (!matched) {
                     api.logger?.info?.(`[onebot] ignoring group message, no trigger keyword matched`);
                     return;
                 }
                 api.logger?.info?.(`[onebot] trigger keyword matched, processing message`);
             }
-            // 如果没有配置关键词，则所有消息都响应（降级到原逻辑）
         }
     }
 
+    // /group-increase 测试命令
     const gi = (cfg?.channels?.onebot as Record<string, unknown>)?.groupIncrease as Record<string, unknown> | undefined;
-    // 测试欢迎：@ 机器人并发送 /group-increase，模拟当前发送者入群，触发欢迎（使用该人的 id、nickname 等）
-    // 使用 getTextFromSegments 提取纯文本，避免 raw_message 中 [CQ:at,qq=xxx] 等 CQ 码导致匹配失败
-    const cmdText = getTextFromSegments(msg).trim() || messageText.trim();
-    const groupIncreaseTrigger = isGroup && isMentioned(msg, selfId) && /^\/group-increase\s*$/i.test(cmdText) && gi?.enabled;
-    if (groupIncreaseTrigger) {
+    const testCmdText = getTextFromSegments(msg).trim();
+    if (isGroup && isMentioned(msg, selfId) && /^\/group-increase\s*$/i.test(testCmdText) && gi?.enabled) {
         const fakeMsg = {
             post_type: "notice",
             notice_type: "group_increase",
@@ -252,7 +226,55 @@ export async function processInboundMessage(api: any, msg: OneBotMessage): Promi
         api.logger?.info?.(`[onebot] user ${userId} is in blacklist, ignored`);
         return;
     }
+
+    // ===== 消息构建（权限已通过，可以安全地进行网络调用）=====
     const groupId = msg.group_id;
+
+    const replyId = getReplyMessageId(msg);
+    let messageText: string;
+    let quotedMessage: Record<string, unknown> | null = null;
+
+    if (replyId != null) {
+        const userText = getTextFromSegments(msg);
+        try {
+            const quoted = await getMsg(replyId);
+            if (quoted) {
+                quotedMessage = quoted as unknown as Record<string, unknown>;
+            }
+            const quotedText = quoted ? getTextFromMessageContent(quoted.message) : "";
+            const senderLabel = quoted?.sender?.nickname ?? quoted?.sender?.user_id ?? "某人";
+            messageText = quotedText.trim()
+                ? `[引用 ${String(senderLabel)} 的消息：${quotedText.trim()}]\n${userText}`
+                : userText;
+        } catch {
+            messageText = userText;
+        }
+    } else {
+        messageText = getRawText(msg);
+    }
+
+    // ===== 入站图片 OCR 处理 =====
+    // 对消息中的图片（含引用消息中的图片）调用 vision API 生成文字描述，
+    // 使非 vision 模型也能"看懂"图片内容。
+    // 需要在 openclaw.json 中配置 channels.onebot.imageOcr.enabled = true 才会生效。
+    const imageResult = await processMessageImages(
+        msg,
+        quotedMessage as any,
+        api
+    );
+    if (imageResult.imageDescriptions) {
+        messageText = imageResult.imageDescriptions + "\n" + (messageText || "");
+    }
+
+    if (!messageText?.trim()) {
+        // 有图片但 OCR 未返回内容时，仍然让消息通过
+        if (imageResult.hadImages) {
+            messageText = imageResult.imageDescriptions || "[图片]";
+        } else {
+            api.logger?.info?.(`[onebot] ignoring empty message`);
+            return;
+        }
+    }
     const tempSessionId = isGroup
         ? `onebot:group:${groupId}`.toLowerCase()
         : `onebot:${userId}`.toLowerCase();

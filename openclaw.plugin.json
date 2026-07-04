@@ -97,6 +97,39 @@
         "type": "string",
         "description": "当 ogImageRenderTheme 为 custom 时，填写 CSS 文件绝对路径"
       },
+      "imageOcr": {
+        "type": "object",
+        "description": "入站图片 OCR 配置。通过 AI vision 模型识别图片文字，使纯文本模型也能'看懂'图片。\n注意：若 OpenClaw tools.media 已正常运作，优先使用 tools.media；此配置适合作为 tools.media 的降级兜底。",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "是否启用入站图片 OCR。默认关闭，优先使用 OpenClaw 内置的 tools.media 管线。"
+          },
+          "provider": {
+            "type": "string",
+            "description": "指定 vision provider（如 kimi、openai、anthropic）。不填则自动从 models.providers 中查找支持 image 输入的 provider。"
+          },
+          "model": {
+            "type": "string",
+            "description": "覆盖 vision 模型 ID。不填则使用 provider 配置中的第一个支持 image 的模型。"
+          },
+          "maxChars": {
+            "type": "number",
+            "default": 500,
+            "description": "图片描述文字上限（字符数）。超过会被截断。"
+          },
+          "minImageBytes": {
+            "type": "number",
+            "default": 10240,
+            "description": "最小图片大小（字节）。小于此值的图片被视为表情/贴图，跳过 OCR。"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "自定义 OCR prompt。不填则使用内置的高质量中文 OCR prompt。"
+          }
+        }
+      },
       "cronJobs": {
         "type": "array",
         "description": "内置定时任务（无 AI 介入，直接执行脚本并推送到群聊）",
@@ -127,6 +160,9 @@
     "normalModeFlushIntervalMs": { "label": "normal 聚合窗口(ms)" },
     "normalModeFlushChars": { "label": "normal 提前发送阈值" },
     "ogImageRenderTheme": { "label": "OG 图片渲染主题（default/dust/custom）" },
-    "ogImageRenderThemePath": { "label": "自定义 CSS 路径（仅当主题为 custom 时）" }
+    "ogImageRenderThemePath": { "label": "自定义 CSS 路径（仅当主题为 custom 时）" },
+    "imageOcr.enabled": { "label": "入站图片 OCR（非 vision 模型降级兜底）" },
+    "imageOcr.provider": { "label": "OCR Vision Provider" },
+    "imageOcr.model": { "label": "OCR Vision 模型" }
   }
 }

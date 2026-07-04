@@ -12,6 +12,65 @@ Agent 的回复通过 deliver 自动发送，支持：
 - **mediaUrl**：图片（`file://`、`http://`、`base64://`）
 - 无需 Agent 工具，Agent 输出即会送达
 
+## 入站图片 OCR（非 vision 模型降级兜底）
+
+当主模型不支持 vision（图片理解）时，OneBot 插件可以在消息到达 AI 之前，调用独立的 vision LLM 对图片做 OCR / 文字提取，将图片内容转为文字描述注入到消息中。
+
+> **注意**：如果 OpenClaw 的 `tools.media` 管线已正常工作，优先使用 `tools.media`。图片 OCR 功能适合作为 `tools.media` 的**降级兜底**，或在纯文本模型上使用。
+
+### 快速配置
+
+```bash
+openclaw onebot setup-image-ocr
+```
+
+交互式向导会自动发现 `models.providers` 中已配 API key 的 vision provider，引导你选择模型和参数。
+
+### 手动配置
+
+```json
+{
+  "channels": {
+    "onebot": {
+      "imageOcr": {
+        "enabled": true,
+        "provider": "kimi",
+        "model": "moonshot-v1-8k-vision-preview",
+        "maxChars": 500,
+        "minImageBytes": 10240
+      }
+    }
+  }
+}
+```
+
+| 配置项 | 默认值 | 说明 |
+|--------|--------|------|
+| `enabled` | `false` | 是否启用。默认关闭，优先使用 `tools.media` |
+| `provider` | 自动 | vision provider key（如 `kimi`、`openai`、`anthropic`），不填则自动发现 |
+| `model` | 自动 | 模型 ID，不填则使用 provider 的第一个 vision 模型 |
+| `maxChars` | `500` | 图片描述文字上限，超过会被截断 |
+| `minImageBytes` | `10240` | 最小图片字节数，小于此值视为表情/贴图跳过 |
+| `prompt` | 内置 | 自定义 OCR prompt |
+
+### 行为说明
+
+- **生效时机**：仅当主模型的 `input` 不含 `image` 时，OCR 描述才会被注入；如果主模型本身支持 vision，图片原样透传
+- **表情过滤**：小于 `minImageBytes` 的图片被识别为表情/贴图，标记为 `[图片(表情/贴图)]` 但不调用 vision API
+- **引用消息**：用户回复某条含图片的消息时，被引用消息中的图片也会被 OCR
+- **并发处理**：多张图片最多 3 张并行处理，整体超时 60 秒
+- **API 降级**：Kimi/Moonshot provider 会自动尝试多个 vision 模型降级
+
+### 消息注入格式
+
+```
+[图片描述: 图片中的文字内容...]
+[引用图片描述: 被引用图片的文字内容...]
+用户原始文本消息
+```
+
+用户在 QQ 中看不到这些标记——它们只在 AI 的上下文中存在，AI 会基于图片描述来理解图片内容。
+
 ## 同一问题下的多次发送（回复会话）
 
 AI 对一条用户消息可能分多次 deliver（流式输出多块内容）。**会话追踪是内置的，无需配置**：每次收到消息时自动设置 `sessionId`（如 `onebot:group:123`）和 `replySessionId`，发送时通过 reply-context 关联到对应会话。

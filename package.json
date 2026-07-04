@@ -1,20 +1,20 @@
 {
-  "name": "@kirigaya/openclaw-onebot",
-  "version": "1.2.0",
-  "description": "OneBot v11 protocol channel plugin for OpenClaw (QQ/Lagrange.Core/go-cqhttp)",
+  "name": "@LKL-ZERO/openclaw-onebot",
+  "version": "1.3.0",
+  "description": "OneBot v11 protocol channel plugin for OpenClaw (QQ/Lagrange.Core/go-cqhttp) — with image OCR support",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
   },
-  "author": "LSTM-Kirigaya",
+  "author": "LKL-ZERO",
   "repository": {
     "type": "git",
-    "url": "https://github.com/LSTM-Kirigaya/openclaw-onebot.git"
+    "url": "https://github.com/LKL-ZREO/openclaw-onebot.git"
   },
   "bugs": {
-    "url": "https://github.com/LSTM-Kirigaya/openclaw-onebot/issues"
+    "url": "https://github.com/LKL-ZREO/openclaw-onebot/issues"
   },
-  "homepage": "https://github.com/LSTM-Kirigaya/openclaw-onebot#readme",
+  "homepage": "https://github.com/LKL-ZREO/openclaw-onebot#readme",
   "keywords": [
     "openclaw",
     "onebot",

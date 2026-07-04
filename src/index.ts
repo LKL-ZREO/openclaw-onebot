@@ -13,6 +13,7 @@ import { OneBotChannelPlugin } from "./channel.js";
 import { registerService } from "./service.js";
 import { startImageTempCleanup } from "./connection.js";
 import { startForwardCleanupTimer } from "./handlers/process-inbound.js";
+import { startInboundImageCleanup } from "./inbound-image-handler.js";
 import { registerOneBotCli } from "./cli-commands.js";
 import { createRequire } from "module";
 
@@ -37,6 +38,7 @@ export default function register(api: any): void {
 
   startImageTempCleanup();
   startForwardCleanupTimer();
+  startInboundImageCleanup();
   api.registerChannel({ plugin: OneBotChannelPlugin });
 
   if (typeof api.registerCli === "function") {
@@ -49,6 +51,13 @@ export default function register(api: any): void {
             const { runOneBotSetup } = await import("./setup.js");
             await runOneBotSetup();
           });
+          onebot
+            .command("setup-image-ocr")
+            .description("交互式配置入站图片 OCR（选择 vision LLM）")
+            .action(async () => {
+              const { runImageOcrSetup } = await import("./image-ocr-setup.js");
+              await runImageOcrSetup();
+            });
           registerOneBotCli(onebot, api);
         }
       },

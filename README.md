@@ -4,8 +4,8 @@
 
 [OpenClaw](https://openclaw.ai)  的 **OneBot v11 协议**（QQ/Lagrange.Core、go-cqhttp 等）渠道插件。
 
-[![npm version](https://img.shields.io/npm/v/@kirigaya/openclaw-onebot?style=flat-square)](https://www.npmjs.com/package/@kirigaya/openclaw-onebot)
-[![GitHub stars](https://img.shields.io/github/stars/LSTM-Kirigaya/openclaw-onebot?style=flat-square)](https://github.com/LSTM-Kirigaya/openclaw-onebot)
+[![npm version](https://img.shields.io/npm/v/@LKL-ZERO/openclaw-onebot?style=flat-square)](https://www.npmjs.com/package/@LKL-ZERO/openclaw-onebot)
+[![GitHub stars](https://img.shields.io/github/stars/LKL-ZREO/openclaw-onebot?style=flat-square)](https://github.com/LKL-ZREO/openclaw-onebot)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen?style=flat-square)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.4-blue?style=flat-square)](https://www.typescriptlang.org/)
@@ -18,7 +18,7 @@
 ## 安装
 
 ```bash
-openclaw plugins install @kirigaya/openclaw-onebot
+openclaw plugins install @LKL-ZERO/openclaw-onebot
 openclaw onebot setup
 ```
 
@@ -298,4 +298,4 @@ zhelonghuang@qq.com
 
 ## License
 
-MIT © [LSTM-Kirigaya](https://github.com/LSTM-Kirigaya)
+MIT © [LSTM-Kirigaya](https://github.com/LSTM-Kirigaya) (original author) — maintained by [LKL-ZREO](https://github.com/LKL-ZREO)

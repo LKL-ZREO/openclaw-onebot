@@ -76,7 +76,7 @@ function cleanupImageTemp(): void {
 }
 
 /** 将 mediaUrl 解析为可发送的 file 路径。网络 URL 下载到本地，base64 解码到本地，定期清理过期文件 */
-async function resolveImageToLocalPath(image: string): Promise<string> {
+export async function resolveImageToLocalPath(image: string): Promise<string> {
     const trimmed = image?.trim();
     if (!trimmed) throw new Error("Empty image");
 
@@ -104,7 +104,7 @@ async function resolveImageToLocalPath(image: string): Promise<string> {
     return trimmed.replace(/\\/g, "/");
 }
 
-async function resolveImageToBuffer(image: string): Promise<Buffer> {
+export async function resolveImageToBuffer(image: string): Promise<Buffer> {
     const trimmed = image?.trim();
     if (!trimmed) throw new Error("Empty image");
 
@@ -534,6 +534,30 @@ export async function getGroupMemberInfo(groupId: number, userId: number): Promi
             return { nickname: String(res.data.nickname ?? ""), card: String(res.data.card ?? "") };
         }
         return null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * 通过 OneBot get_image API 获取图片数据（复用 WS 连接）
+ * @param fileId 图片 file_id
+ * @param getConfig 可选的配置获取函数
+ * @returns OneBot API 返回的 data 对象（含 file 字段）
+ */
+export async function getImage(
+    fileId: string,
+    getConfig?: () => OneBotAccountConfig | null
+): Promise<{ file: string } | null> {
+    try {
+        const socket = getConfig
+            ? await ensureConnection(getConfig)
+            : await waitForConnection();
+        const res = await sendOneBotAction(socket, "get_image", { file_id: fileId });
+        if (res?.retcode !== 0) {
+            throw new Error(`OneBot get_image failed (retcode=${res?.retcode})`);
+        }
+        return res.data as { file: string } | null;
     } catch {
         return null;
     }

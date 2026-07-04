@@ -3,29 +3,15 @@
  * openclaw onebot setup
  */
 import {
-  cancel as clackCancel,
   confirm as clackConfirm,
   intro as clackIntro,
-  isCancel,
   note as clackNote,
   outro as clackOutro,
   select as clackSelect,
   text as clackText,
 } from "@clack/prompts";
 import { existsSync, readFileSync, writeFileSync } from "fs";
-import { homedir } from "os";
-import { join } from "path";
-
-const OPENCLAW_HOME = join(homedir(), ".openclaw");
-const CONFIG_PATH = join(OPENCLAW_HOME, "openclaw.json");
-
-function guardCancel<T>(v: T | symbol): T {
-  if (isCancel(v)) {
-    clackCancel("已取消。");
-    process.exit(0);
-  }
-  return v as T;
-}
+import { CONFIG_PATH, guardCancel } from "./cli-utils.js";
 
 export async function runOneBotSetup(): Promise<void> {
   const type = guardCancel(
