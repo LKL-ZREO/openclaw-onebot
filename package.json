@@ -1,12 +1,12 @@
 {
-  "name": "@LKL-ZERO/openclaw-onebot",
+  "name": "@lkl-zero/openclaw-onebot",
   "version": "1.3.0",
   "description": "OneBot v11 protocol channel plugin for OpenClaw (QQ/Lagrange.Core/go-cqhttp) — with image OCR support",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
   },
-  "author": "LKL-ZERO",
+  "author": "lkl-zero",
   "repository": {
     "type": "git",
     "url": "https://github.com/LKL-ZREO/openclaw-onebot.git"
